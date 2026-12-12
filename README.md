@@ -9,6 +9,19 @@ Saúde App is an independent software project initiated in 2025,
 designed to simplify healthcare service request management
 and tracking.
 
+## Interface Preview
+
+### Desktop
+
+![Saúde App — Desktop Interface](03-user-desktop.png)
+
+### Mobile
+
+<p align="center">
+  <img src="04-user-mobile.png" width="320" alt="Saúde App — Mobile Interface">
+</p>
+
+
 ## Engineering Highlights
 
 - Full-stack web application and REST APIs.
