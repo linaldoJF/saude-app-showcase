@@ -1,0 +1,74 @@
+name: saude-m08
+
+services:
+  db:
+    image: postgres:16.16-bookworm
+    user: postgres
+    environment:
+      POSTGRES_USER: saude_m08
+      POSTGRES_DB: saude_m08
+      POSTGRES_PASSWORD: ${SAUDE_M08_DB_PASSWORD:?Defina a senha local da M08}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    networks: [database]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "saude_m08", "-d", "saude_m08"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build:
+      context: ./api
+      target: migrate
+    environment:
+      DATABASE_URL: &database-url postgresql://saude_m08:${SAUDE_M08_DB_PASSWORD:?Defina a senha local da M08}@db:5432/saude_m08?schema=public
+    networks: [database]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ./api
+      target: runtime
+    environment:
+      DATABASE_URL: *database-url
+      NODE_ENV: development
+      WEB_ORIGINS: http://127.0.0.1:18080
+      HISTORICO_IA_MODO: ${SAUDE_M08_IA_MODO:-desativado}
+      HISTORICO_IA_BGE: "0"
+    networks: [frontend, database]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/ready').then(r => { if (!r.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  web:
+    build:
+      context: ./web
+      args:
+        VITE_HISTORICO_IA: ${SAUDE_M08_IA_WEB:-0}
+    ports:
+      - "127.0.0.1:18080:8080"
+    networks: [frontend]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+networks:
+  frontend: {}
+  database:
+    internal: true
+
+volumes:
+  postgres: {}

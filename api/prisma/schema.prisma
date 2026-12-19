@@ -1,0 +1,148 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Force Refresh V2
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TipoUsuario {
+  ADMIN
+  PRIMARIO
+  SECUNDARIO
+  FISIOTERAPIA
+  NUTRICIONISTA
+  PSICOLOGO
+  CRAS
+  MEDICAMENTOS
+}
+
+enum TipoServico {
+  CLINICO_GERAL
+  PEDIATRIA
+  GINECOLOGIA
+  ODONTOLOGIA
+  FISIOTERAPIA
+  NUTRICIONISTA
+  PSICOLOGO
+  CRAS
+  MEDICAMENTOS
+}
+
+enum StatusSolicitacao {
+  PENDENTE
+  APROVADA
+  REJEITADA
+}
+
+enum UnidadeSaude {
+  UNIDADE_1
+  UNIDADE_2
+  UNIDADE_3
+}
+
+model Usuario {
+  id           Int           @id @default(autoincrement())
+  nome         String
+  email        String        @unique
+  senhaHash    String
+  tipo         TipoUsuario   @default(SECUNDARIO)
+  ativo        Boolean       @default(true)
+  cpf          String?       @unique
+  endereco     String?
+  telefone     String?
+  telefoneVerificado Boolean? @default(false)
+  notificacoesSMS Boolean?   @default(true)
+  notificacoesWhatsApp Boolean? @default(true)
+  notificacoesEmail Boolean? @default(true)
+  expoPushToken String?      // Add push token field for mobile app notifications
+  login        String?       @unique
+  unidadeSaude UnidadeSaude?
+  criadoEm     DateTime      @default(now())
+  atualizadoEm DateTime      @updatedAt
+
+  solicitacoes Solicitacao[]
+  sessoes      Sessao[]
+  decisoes     Decisao[]
+
+  @@index([tipo])
+  @@index([ativo])
+  @@index([unidadeSaude])
+  @@index([tipo, ativo])
+  @@index([tipo, unidadeSaude])
+}
+
+enum TipoSolicitacao {
+  SERVICO
+  EXAME
+  FISIOTERAPIA
+  NUTRICIONISTA
+  PSICOLOGO
+  CRAS
+  MEDICAMENTOS
+}
+
+model Solicitacao {
+  id              Int                @id @default(autoincrement())
+  usuarioId       Int
+  usuario         Usuario            @relation(fields: [usuarioId], references: [id])
+  tipo            TipoSolicitacao    @default(SERVICO)
+  tipoServico     TipoServico?
+  status          StatusSolicitacao  @default(PENDENTE)
+  descricao       String?
+  confirmNome     String?
+  confirmCpf      String?
+  confirmUnidade  UnidadeSaude?
+  feedbackResposta String?
+  versao          Int                @default(0)
+  decisoes        Decisao[]
+  criadoEm        DateTime           @default(now())
+  atualizadoEm    DateTime           @updatedAt
+
+  @@index([usuarioId])
+  @@index([status])
+  @@index([tipo])
+  @@index([confirmUnidade])
+  @@index([criadoEm])
+  @@index([atualizadoEm])
+  @@index([status, confirmUnidade])
+  @@index([status, tipo])
+  @@index([usuarioId, status])
+  @@index([confirmUnidade, status, tipo])
+}
+
+model Sessao {
+  id              Int       @id @default(autoincrement())
+  usuarioId       Int
+  usuario         Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  acessoHash      String    @unique
+  renovacaoHash   String    @unique
+  csrfToken       String
+  acessoExpiraEm  DateTime
+  expiraEm        DateTime
+  revogadaEm      DateTime?
+  criadaEm        DateTime @default(now())
+
+  @@index([usuarioId])
+  @@index([expiraEm])
+}
+
+model Decisao {
+  id             Int               @id @default(autoincrement())
+  solicitacaoId  Int
+  solicitacao    Solicitacao       @relation(fields: [solicitacaoId], references: [id], onDelete: Restrict)
+  autorId        Int?
+  autor          Usuario?          @relation(fields: [autorId], references: [id], onDelete: Restrict)
+  criadoEm       DateTime          @default(now())
+  resposta       String?
+  statusAnterior StatusSolicitacao?
+  statusNovo     StatusSolicitacao
+  versaoAnterior Int
+
+  @@unique([solicitacaoId, versaoAnterior])
+  @@index([autorId])
+}

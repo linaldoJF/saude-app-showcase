@@ -1,0 +1,39 @@
+/* Tokens de referência; integrar às convenções existentes. */
+:root {
+  --color-primary: #0B927D;
+  --color-primary-dark: #087363;
+  --color-primary-action: #087363;
+  --color-primary-soft: #E8F6F2;
+  --color-white: #FFFFFF;
+  --color-background: #F4F7F6;
+  --color-text: #193D35;
+  --color-muted: #526575;
+  --color-border: #DDE7E3;
+  --color-control-border: #788B86;
+  --color-success: #146738;
+  --color-success-bg: #E4F5E8;
+  --color-warning: #855500;
+  --color-warning-bg: #FFF1CC;
+  --color-danger: #A62030;
+  --color-danger-bg: #FDEBEC;
+  --color-reopened: #5831A0;
+  --color-reopened-bg: #EFE7FA;
+  --color-focus: #087363;
+  --font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-body: 1rem;
+  --font-small: .875rem;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-panel: 16px;
+  --shadow-card: 0 2px 8px rgba(25, 61, 53, .07);
+  --control-min-height: 44px;
+  --sidebar-width: 248px;
+  --header-height: 68px;
+}

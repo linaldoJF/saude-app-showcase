@@ -1,0 +1,53 @@
+{
+  "name": "saude-app-backend",
+  "version": "1.0.0",
+  "description": "API do Saúde App (Express, Prisma e PostgreSQL)",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "build": "prisma generate",
+    "postinstall": "prisma generate",
+    "migrate": "prisma migrate deploy",
+    "studio": "prisma studio",
+    "generate": "prisma generate",
+    "format": "prisma format",
+    "seed": "node scripts/seed-local.js",
+    "lint": "eslint src test scripts/seed-local.js",
+    "test": "node --test test/integration.test.js test/assistente.test.js test/observabilidade.test.js"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3",
+    "@sendgrid/mail": "^8.1.6",
+    "axios": "^1.20.0",
+    "bcryptjs": "^3.0.2",
+    "compression": "^1.8.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "expo-server-sdk": "^4.0.0",
+    "express": "^4.22.3",
+    "express-rate-limit": "^8.5.1",
+    "helmet": "^8.1.0",
+    "hpp": "^0.2.3",
+    "node-cache": "^5.1.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.10",
+    "prisma": "6.19.3",
+    "eslint": "^9.39.4",
+    "globals": "^16.5.0"
+  },
+  "prisma": {
+    "schema": "prisma/schema.prisma"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "deepmerge-ts": "8.0.0",
+      "effect": "3.22.1"
+    }
+  }
+}

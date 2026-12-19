@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+.npmrc
+*.log
+*.pem
+*.key
+*.p12
+*.sql.gz
+*.db
+*.sqlite*
+*.dump
+*.bak
+.DS_Store

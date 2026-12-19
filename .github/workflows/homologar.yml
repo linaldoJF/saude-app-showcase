@@ -1,0 +1,83 @@
+name: Homologação Compose M08B
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency:
+  group: homologacao-m08b
+  cancel-in-progress: false
+jobs:
+  homologar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SAUDE_M08_IA_MODO: desativado
+      SAUDE_M08_IA_WEB: '0'
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+      - name: Preparar senhas efêmeras
+        run: |
+          for name in SAUDE_M08_DB_PASSWORD M08B_TEST_DB_PASSWORD M08B_FIXTURE_PASSWORD; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            printf '%s=%s\n' "$name" "$value" >> "$GITHUB_ENV"
+          done
+      - name: Validar Compose, build e migrações
+        run: |
+          docker version
+          docker compose version
+          docker compose config --quiet
+          docker compose up --build -d --wait --wait-timeout 90
+          docker compose ps
+          docker compose exec -T api node -e 'if (process.getuid() === 0) process.exit(1)'
+          docker compose exec -T web sh -c 'test "$(id -u)" -ne 0 && nginx -t'
+          docker compose exec -T db sh -c 'test "$(id -u)" -ne 0'
+      - name: Exercitar fluxo integrado
+        run: |
+          hash=$(docker compose exec -T -e M08B_FIXTURE_PASSWORD api node -e \
+            'process.stdout.write(require("bcryptjs").hashSync(process.env.M08B_FIXTURE_PASSWORD, 10))')
+          echo "::add-mask::$hash"
+          docker compose exec -T db psql -X -U saude_m08 -d saude_m08 -v citizens=2 -v "fixture_hash=$hash" < fixture.sql
+          node m08b/smoke.mjs
+      - name: Lint, build e testes Web
+        working-directory: web
+        env:
+          VITE_API_URL: /api
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+          npm test
+      - name: Lint, build e testes API em outro banco descartável
+        working-directory: api
+        run: |
+          export POSTGRES_PASSWORD="$M08B_TEST_DB_PASSWORD"
+          docker run -d --name m08b-db-test -p 127.0.0.1:55432:5432 \
+            -e POSTGRES_PASSWORD -e POSTGRES_USER=m08b -e POSTGRES_DB=saude_m08b_test \
+            --tmpfs /var/lib/postgresql/data postgres:16.16-bookworm
+          export DATABASE_URL="postgresql://m08b:$POSTGRES_PASSWORD@127.0.0.1:55432/saude_m08b_test"
+          export TEST_DATABASE_URL="$DATABASE_URL"
+          for attempt in {1..30}; do
+            if docker exec m08b-db-test pg_isready -h 127.0.0.1 -U m08b -d saude_m08b_test; then break; fi
+            sleep 2
+          done
+          docker exec m08b-db-test pg_isready -h 127.0.0.1 -U m08b -d saude_m08b_test
+          npm ci
+          npm run lint
+          npm run build
+          npm run migrate
+          npm test
+      - name: Encerrar e descartar dados sintéticos
+        if: always()
+        run: |
+          if docker container inspect m08b-db-test >/dev/null 2>&1; then
+            docker rm --force m08b-db-test
+          fi
+          if [[ -n "${SAUDE_M08_DB_PASSWORD:-}" ]]; then
+            docker compose down --volumes
+          fi

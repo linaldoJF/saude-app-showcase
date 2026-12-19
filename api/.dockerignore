@@ -1,0 +1,13 @@
+**
+!package.json
+!package-lock.json
+!prisma/
+!prisma/schema.prisma
+!prisma/migrations/
+!prisma/migrations/**
+!src/
+!src/**
+**/.env*
+**/*.pem
+**/*.key
+**/.npmrc
