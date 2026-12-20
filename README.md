@@ -1,5 +1,10 @@
 # Saúde App 3.0
 
+[Demonstração do fluxo de agendamento](./Sa%C3%BAde%20App%20-%20fluxo%20de%20agendamento.mp4)
+
+O vídeo mostra o aviso de que já havia uma solicitação de clínico geral pendente, impedindo outra do mesmo tipo. Em seguida, uma solicitação de odontologia é criada e aprovada; a data fictícia aparece na mensagem de aprovação, sem reserva automática de horário.
+
+
 [Português](#português) · [English](#english) · [Demo](m09/DEMO.md) · [API](api/src) · [React](web/src) · [PostgreSQL](api/prisma/schema.prisma)
 
 ## Português
